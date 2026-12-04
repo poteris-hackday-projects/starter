@@ -100,6 +100,11 @@ services, its deploys are paused until an organiser unpauses them.
 Add a page by adding a folder under `src/routes/` with a `+page.svelte` in it. Code under
 `src/lib/server/` can only run on the server.
 
+## After the event
+
+Apps on hack day hosting may be taken down after the event, and the project's LLM key stops
+working. To keep going, fork this repository to your own account.
+
 ## Licence
 
 GNU Affero General Public License v3.0 or later (AGPL-3.0): anyone, charities included, can use
