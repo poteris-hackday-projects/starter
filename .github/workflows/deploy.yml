@@ -1,14 +1,15 @@
 # Deploys this app to Cloudflare Workers on every push to main, as a Worker named
 # after the repository: https://<repo>.<subdomain>.workers.dev.
 #
-# Secrets are managed on your project's page in the hack day app (Environment), which sets
-# each one as a secret of this repo's "production" environment and (unless "Deployment
-# only") on the Worker, where deploys keep them. Only main may deploy to production, so a
-# run from any other branch gets no secrets. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
-# go only to the Deploy step below, never the build: the token can deploy only this repo's
-# Worker. Every other secret is put into the build's environment, so a change reaches the
-# build at the next deploy (press Redeploy on the project page). Plain settings are in
-# wrangler.jsonc ("vars").
+# This workflow uses two secrets, by name, and only in the Deploy step: CLOUDFLARE_API_TOKEN
+# (a token that can deploy only this repo's Worker) and CLOUDFLARE_ACCOUNT_ID. The hack day
+# app sets them in this repo's "production" environment, which only main may deploy from,
+# so a run from any other branch gets neither. The build gets no secrets at all.
+#
+# Your app's own secrets (the LLM key and any you add) are managed on your project's page in
+# the hack day app (Environment), which sets them on the Worker. The Worker keeps them across
+# deploys and the app reads them when it runs (src/env.ts), so a change is live at once, with
+# no deploy. Plain settings are in wrangler.jsonc ("vars").
 #
 # The hack day keeps this file in its template repo: projects get it when their repo is made.
 name: Deploy
@@ -29,8 +30,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Secrets live in this environment, which only main may use (workflow_dispatch from
-    # another branch is refused before the job starts).
+    # The deploy token and account id live in this environment, which only main may use
+    # (workflow_dispatch from another branch is refused before the job starts).
     environment: production
     env:
       WORKER_NAME: ${{ github.event.repository.name }}
@@ -56,26 +57,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Every secret into the build's environment, without printing any of them (GitHub
-      # masks them in logs anyway), except the deploy token and account id (CLOUDFLARE_*),
-      # which only the Deploy step gets. A secret used in page code ends up in what browsers
-      # download: use secrets in server code only.
-      - name: Secrets into the build's environment
-        env:
-          SECRETS: ${{ toJSON(secrets) }}
-        run: |
-          node -e '
-            const fs = require("fs");
-            const crypto = require("crypto");
-            const secrets = JSON.parse(process.env.SECRETS || "{}");
-            for (const [name, value] of Object.entries(secrets)) {
-              if (name.toLowerCase() === "github_token" || name.startsWith("CLOUDFLARE_")) continue;
-              if (!/^[A-Z_][A-Z0-9_]*$/.test(name)) continue;
-              const end = `END_${crypto.randomUUID()}`;
-              fs.appendFileSync(process.env.GITHUB_ENV, [`${name}<<${end}`, value, end, ""].join("\n"));
-            }
-          '
       - run: pnpm build
+      # The only secrets this workflow reads, and only here.
       - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:

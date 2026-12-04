@@ -1,11 +1,12 @@
 /**
- * Environment variables the app reads (SvelteKit 3). Server code imports them from
- * `$app/env/private`.
+ * Environment variables the app reads (SvelteKit 3), when it runs (none is `static`, so
+ * none is read at build time). Server code imports them from `$app/env/private`.
  *
  * - Plain settings (not secret) for the live app are in wrangler.jsonc ("vars"): change
  *   them with a commit.
- * - Secrets are on your project's page in the hack day app (Environment): it puts them
- *   into the live app straight away, and into the build at the next deploy.
+ * - Secrets are on your project's page in the hack day app (Environment): it puts them on
+ *   the live app's Worker, where they work straight away with no deploy. The build never
+ *   has them, so keep them non-static.
  * - On your laptop they come from .env.development (committed, laptop-safe values), then
  *   .env.development.local (git-ignored: your secrets, copied from the project page), which
  *   wins in both `pnpm dev` and `pnpm preview`.

@@ -28,8 +28,8 @@ Wrangler (in `.wrangler/`), so nothing you do on your laptop touches the live ap
 
 Everyone in the project can push branches to this repo and open pull requests. Only people with
 full access (on the project page) can change `main`, by pushing to it or merging a pull request: a
-rule on the repo enforces that. Code on `main` builds and deploys with the app's secrets, so read a
-pull request before you merge it.
+rule on the repo enforces that. Code on `main` deploys with the deploy token and runs with the app's
+secrets, so read a pull request before you merge it.
 
 ## Settings and secrets
 
@@ -42,10 +42,11 @@ pull request before you merge it.
   people with full access (and organisers). It lists every secret the app uses, including the ones the hack day
   set: your LLM key (`OPENROUTER_API_KEY`) and the Cloudflare deploy token and account id.
   Add, change or remove your own; change the hack day's, or reset them to their original value.
-  Each secret goes into the live app straight away, and into the build at the next deploy (press
-  Redeploy there). "Deployment only" keeps one out of the live app. Secrets are kept in this
-  repo's `production` environment, which only `main` can deploy from: a workflow on any other
-  branch gets none of them, and the deploy token and account id only reach the deploy step.
+  Each secret goes into the live app (the Worker) straight away, with no deploy: the app reads
+  it while it runs, through `src/env.ts`. Secrets never go into this repo or the build. The only
+  ones on GitHub are the deploy token and account id, in this repo's `production` environment,
+  which only `main` can deploy from: `.github/workflows/deploy.yml` reads them by name in its
+  Deploy step and nowhere else, and a workflow on any other branch gets neither.
   Names your app or its build already use are refused (bindings like `DB`, plain settings like
   `SITE_URL`, and names starting `GITHUB_`, `CLOUDFLARE_` or `WRANGLER_`, `NODE_OPTIONS` and
   similar).
@@ -55,8 +56,9 @@ pull request before you merge it.
   you have none), and git ignores it. **Never commit it, or paste a secret into the doc or a chat: this repository is
   public.**
 
-Read secrets in server code only (under `src/lib/server/`, or `+page.server.ts`): a secret used
-in page code at build time ends up in what browsers download.
+Read secrets in server code only (under `src/lib/server/`, or `+page.server.ts`), from
+`$app/env/private`, so they never reach a browser. They are read when the app runs, not when it
+builds.
 
 The LLM key works with any model on [openrouter.ai/models](https://openrouter.ai/models) through
 the OpenAI-compatible API at `https://openrouter.ai/api/v1`. Set `OPENROUTER_MODEL` to pick one;
