@@ -63,6 +63,10 @@ the OpenAI-compatible API at `https://openrouter.ai/api/v1`. Set `OPENROUTER_MOD
 the default, `openrouter/auto`, lets OpenRouter choose. The whole project shares its credit, and
 it stops working 72 hours after the event starts.
 
+The key is for your app to use while it runs, for its AI features. It isn't for coding agents or
+other AI tools that help you write the code (Claude Code, Cursor, Copilot and so on): use your own
+for those.
+
 ## Your app's database, files and email
 
 When the hack day app made this repo, it gave your app its own Cloudflare resources, named after
