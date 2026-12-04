@@ -102,6 +102,7 @@ Add a page by adding a folder under `src/routes/` with a `+page.svelte` in it. C
 
 ## Licence
 
-GNU Affero General Public License v3.0 or later (AGPL-3.0), as the hack day terms ask: anyone,
-charities included, can use and build on what you make, and anyone who runs a changed version
-as a web app has to share their changes too. See `LICENSE`.
+GNU Affero General Public License v3.0 or later (AGPL-3.0): anyone, charities included, can use
+and build on what you make, and anyone who runs a changed version as a web app has to share their
+changes too. See `LICENSE`. The hack day terms ask for an open source licence approved by the Open
+Source Initiative (https://opensource.org/licenses), so you can switch to another one of those.
