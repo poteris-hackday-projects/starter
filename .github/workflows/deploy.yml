@@ -8,7 +8,7 @@
 #
 # Your app's own secrets (the LLM key and any you add) are managed on your project's page in
 # the hack day app (Environment), which sets them on the Worker. The Worker keeps them across
-# deploys and the app reads them when it runs (src/env.ts), so a change is live at once, with
+# deploys and the app reads them when it runs (in the SvelteKit example, through src/env.ts), so a change is live at once, with
 # no deploy. Plain settings are in wrangler.jsonc ("vars").
 #
 # The hack day keeps this file in its template repo: projects get it when their repo is made.
@@ -51,6 +51,9 @@ jobs:
               process.exit(1);
             }
           '
+      # Build. These four steps are for the SvelteKit example: if you use another framework
+      # or language, replace them with whatever installs and builds your app (and delete
+      # pnpm-lock.yaml if you stop using pnpm). Leave the rest. See the README.
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

@@ -10,6 +10,10 @@ touch this app's Worker.
 The example page rewrites text in plain English. Replace it with whatever your charity partner
 needs. Not writing code? A form, a spreadsheet or a good prompt can be the right answer too.
 
+**SvelteKit is only the example.** You can replace it with another framework or language that
+Cloudflare Workers can run, and only the Cloudflare deployment details in two files change: see
+[Using something other than SvelteKit](#using-something-other-than-sveltekit).
+
 ## Run it on your laptop
 
 You need Node 22.12 or newer and pnpm (`npm i -g pnpm`).
@@ -73,7 +77,7 @@ for those.
 
 When the hack day app made this repo, it gave your app its own Cloudflare resources, named after
 the repo, and wrote them into `wrangler.jsonc`. Keep the binding names; your code reaches them
-through `platform.env` (in SvelteKit, `event.platform.env`):
+through the Worker's `env` (in SvelteKit, `event.platform.env`):
 
 | Binding  | What                                                                                                                                                  |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -105,6 +109,62 @@ services, its deploys are paused until an organiser unpauses them.
 
 Add a page by adding a folder under `src/routes/` with a `+page.svelte` in it. Code under
 `src/lib/server/` can only run on the server.
+
+## Using something other than SvelteKit
+
+SvelteKit is only the example. You can replace it with another framework or language, as long as
+[Cloudflare Workers](https://developers.cloudflare.com/workers/) can run it: another JavaScript
+or TypeScript framework, plain HTML and JavaScript, or
+[Python](https://developers.cloudflare.com/workers/languages/python/), for example.
+
+Your code runs inside a Worker when a request comes in: there is no machine to start a server on,
+and no Docker. An app written for an ordinary server (Rails or PHP, say) won't run as it is.
+Whatever the language, the database is D1 through `env.DB`, not a driver with a connection string.
+If what you want to build can't run on Workers, build it elsewhere and add a link on your project's
+page instead.
+
+Only the Cloudflare deployment details change, and they are in two files:
+
+- **`wrangler.jsonc`**: point `main` at your Worker's entry file, and `assets.directory` at the
+  folder of static files your build makes (remove `assets` if you have none). Change
+  `compatibility_flags` if your runtime needs others, such as `python_workers`. Keep everything
+  else: `workers_dev: false`, and the `DB`, `BUCKET` and `EMAIL` bindings with the values the hack
+  day app wrote in. Edit this file rather than letting a new framework's setup tool write its own,
+  and keep its name: the deploy reads it, and the hack day app won't fill the values in again. If
+  the framework's adapter wants bindings of its own, such as a KV namespace for sessions or a
+  cache, turn that off: see "Keep your own bindings" above.
+- **`.github/workflows/deploy.yml`**: replace the four build steps between the scheduled jobs
+  check and Deploy (`pnpm/action-setup`, `actions/setup-node`, `pnpm install` and `pnpm build`)
+  with whatever installs and builds your app, or remove them if nothing needs building. If you
+  stop using pnpm, delete `pnpm-lock.yaml` too: the Deploy step uses pnpm when it sees that file,
+  and fails without it. Keep the rest as it is: the scheduled jobs check,
+  `environment: production`, and the Deploy step with its `deploy --name` command.
+
+Two cases need a little more:
+
+- **A site with no server code** (plain HTML and JavaScript): remove `main`, and also the
+  `"binding": "ASSETS"` part of `assets`, or the deploy fails. Such a site can't use the secrets,
+  database, bucket or email, which need server code. Never put the LLM key in a page.
+- **Python with packages**: list them in `pyproject.toml`, and make the build steps install
+  [uv](https://docs.astral.sh/uv/) (`astral-sh/setup-uv`) and run `uv run pywrangler sync`, which
+  collects your packages for the Deploy step to upload. A Python Worker with no packages needs no
+  build step. See Cloudflare's
+  [Python packages](https://developers.cloudflare.com/workers/languages/python/packages/) page.
+  We haven't tried a Python app on this hosting, so allow time for it.
+
+What stays the same whatever you use: every push to `main` deploys, the app's address, and the
+secrets on your project's page. Outside SvelteKit, secrets and plain settings arrive on the
+Worker's `env` (`env.OPENROUTER_API_KEY`; `self.env` in Python) next to the bindings (`env.DB`).
+
+On your laptop, run the app with `npx wrangler dev` (`uv run pywrangler dev` for Python). Wrangler
+is Cloudflare's command-line tool, and it needs Node whatever language your app is in. It runs the
+database and bucket locally, takes plain settings from `wrangler.jsonc`, and reads secrets from a
+`.dev.vars` file of `NAME=value` lines, which git ignores here: paste the block from your project's
+page into it.
+
+The rest of this README describes the SvelteKit example: `src/env.ts`, `$app/env/private`,
+`.env.development`, `package.json`, `pnpm-lock.yaml` and the `pnpm` commands are SvelteKit's, and
+are removed with it. Update this README and `AGENTS.md` to match what you build.
 
 ## After the event
 
